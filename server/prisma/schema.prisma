@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+/// Uma pessoa. A conta vem do Discord: não guardamos senha de ninguém.
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// ID do Discord. Contas de teste (DEV_LOGIN) usam "dev:<nome>".
+  discordId   String   @unique
+  displayName String   @db.VarChar(80)
+  avatarUrl   String?
+  /// A pessoa editou nome/foto no perfil: o login do Discord não sobrescreve mais.
+  profileEdited Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sessions    Session[]
+  memberships TableMember[]
+  ownedTables GameTable[]
+  characters  Character[]
+}
+
+/// Sessão de login. O id é o SHA-256 do token do cookie (o token em si nunca fica no banco).
+model Session {
+  id        String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Uma mesa (campanha).
+model GameTable {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(80)
+  /// "/api/uploads/<uuid>.<ext>" ou null.
+  coverImage   String?
+  /// Senha opcional para entrar, além do link. Só o hash bcrypt.
+  passwordHash String?
+  /// Código do link de convite. Trocar o código invalida links antigos.
+  inviteCode   String   @unique @db.VarChar(64)
+  /// Cópia da imagem de fundo do mapa (state.map.image), para a pré-visualização do hub
+  /// sem precisar carregar o estado inteiro da mesa.
+  mapImage     String?
+  /// Penumbra: visão por personagem (paredes, dia/noite). Desligada = todos veem o mapa inteiro.
+  visionEnabled Boolean @default(true)
+  /// Onde está o token de cada jogador (para a prévia do hub centrar nele): { scale, tokens: { userId: { x, y } } }
+  mapFocus     Json?
+  ownerId      String   @db.Uuid
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Mapa, tokens, paredes, áreas, chat e combate. Validado na API antes de gravar.
+  state        Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members        TableMember[]
+  characterLinks TableCharacter[]
+
+  @@index([ownerId])
+  @@map("tables")
+}
+
+enum TableRole {
+  GM
+  PLAYER
+}
+
+model TableMember {
+  tableId  String    @db.Uuid
+  table    GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  userId   String    @db.Uuid
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         TableRole
+  /// Nome desta pessoa nesta mesa (aparece no chat e nas rolagens). Nulo = nome da conta.
+  nickname     String?   @db.VarChar(40)
+  /// Cor desta pessoa nesta mesa (chave da paleta de src/colors.ts): ping, fundo do token sem foto.
+  /// Duas pessoas da mesma mesa nunca têm a mesma. O mestre não usa: a dele é sempre o dourado.
+  color        String?   @db.VarChar(20)
+  joinedAt     DateTime  @default(now())
+  /// Última vez que esta pessoa abriu a mesa (ordem "Recentes" do hub).
+  lastOpenedAt DateTime  @default(now())
+
+  @@id([tableId, userId])
+  @@unique([tableId, color])
+  @@index([userId, lastOpenedAt])
+  @@map("table_members")
+}
+
+/// Personagem da biblioteca do jogador. A ficha (data) é a mesma em todas as mesas onde ele está.
+model Character {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String   @db.VarChar(120)
+  /// Ficha completa (sem os campos do token, que são de cada mesa).
+  data      Json
+  /// Cópia salva de uma mesa (nome da mesa de origem). Nulo = ficha original da conta.
+  copiedFrom String?  @db.VarChar(200)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  links TableCharacter[]
+
+  @@index([ownerId])
+  @@map("characters")
+}
+
+/// Ficha da biblioteca que está numa mesa.
+model TableCharacter {
+  tableId     String    @db.Uuid
+  table       GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  characterId String    @db.Uuid
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  addedAt     DateTime  @default(now())
+
+  @@id([tableId, characterId])
+  @@index([characterId])
+  @@map("table_characters")
+}

@@ -1,0 +1,13 @@
+dado-batidas.wav (dados): batidas na mesa recortadas do "Dice Roll" do Sound Effects Factory,
+https://www.soundeffectsfactory.com/ — licença gratuita do site
+(https://www.soundeffectsfactory.com/license e /terms: uso livre, inclusive comercial, com crédito
+ao site; proibido revender ou redistribuir o arquivo como efeito sonoro avulso).
+Alterações: recorte das batidas na mesa (sem o chacoalhar), cauda natural emendada, normalização e fade.
+
+pagina.wav (chat): "book_page" de fellur (Freesound), https://freesound.org/s/429724/
+Alterações: mixagem em mono, ganho, limitador e fade.
+Licença: a indicada na página do som no Freesound.
+
+batida.wav (sua vez): "knock 2" de audacitier (Freesound), https://freesound.org/s/632329/
+Alterações: mixagem em mono, ganho e limitador.
+Licença: a indicada na página do som no Freesound.

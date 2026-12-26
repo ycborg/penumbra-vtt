@@ -1,0 +1,72 @@
+# Penumbra VTT na VM: /home/ubuntu/docker/penumbra (público em https://penumbra-vtt.duckdns.org).
+# O Caddy principal (~/docker/caddy) faz o HTTPS e encaminha /api/* para a API e o resto para o site.
+# Código em ./app (cópia do projeto). Atualizar: copiar o código de novo e "docker compose up -d --build".
+# Em desenvolvimento o banco é acessado por túnel SSH (localhost:5435).
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: penumbra-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=penumbra_admin
+      - POSTGRES_PASSWORD=${PENUMBRA_ADMIN_PASSWORD}
+      - POSTGRES_DB=penumbra
+      - PENUMBRA_APP_PASSWORD=${PENUMBRA_APP_PASSWORD}
+      - TZ=America/Sao_Paulo
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - penumbra_pg_data:/var/lib/postgresql/data
+      - ./init/01-app-role.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penumbra_admin -d penumbra"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./app/server
+    container_name: penumbra-api
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql://penumbra_app:${PENUMBRA_APP_PASSWORD}@postgres:5432/penumbra?schema=public
+      - SHADOW_DATABASE_URL=postgresql://penumbra_app:${PENUMBRA_APP_PASSWORD}@postgres:5432/penumbra_shadow?schema=public
+      - APP_ORIGIN=https://penumbra-vtt.duckdns.org
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET}
+      - DEV_LOGIN=false
+      # IP real do visitante vem do Caddy, que está na rede web
+      - TRUST_PROXY=172.30.0.0/16
+    volumes:
+      - penumbra_uploads:/app/server/uploads
+    # Tempo para gravar as mesas abertas ao desligar
+    stop_grace_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      default:
+      caddy:
+        aliases:
+          - penumbra-api
+
+  site:
+    build:
+      context: ./app
+      dockerfile: deploy/site.Dockerfile
+    container_name: penumbra-site
+    restart: unless-stopped
+    networks:
+      caddy:
+        aliases:
+          - penumbra-site
+
+volumes:
+  penumbra_pg_data:
+  penumbra_uploads:
+
+networks:
+  caddy:
+    name: web
+    external: true
