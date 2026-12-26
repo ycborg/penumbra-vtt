@@ -2,8 +2,6 @@
 
 Mesa virtual (VTT) gratuita para RPG de mesa, focada em D&D 5e e feita para jogar com os amigos.
 
-**No ar em [penumbra-vtt.duckdns.org](https://penumbra-vtt.duckdns.org)**
-
 ![Prévia do Penumbra VTT](public/previa.jpg)
 
 - Hub de mesas, com convite por link e senha opcional
@@ -12,6 +10,11 @@ Mesa virtual (VTT) gratuita para RPG de mesa, focada em D&D 5e e feita para joga
 - Fichas de personagem
 - Dados em 3D
 - Combate por iniciativa
+
+## Jogar
+
+Entre em **[penumbra-vtt.duckdns.org](https://penumbra-vtt.duckdns.org)** com a sua conta do Discord, crie uma mesa
+e mande o link de convite para o grupo. É de graça e não precisa instalar nada.
 
 ## Tecnologias
 
@@ -26,7 +29,10 @@ React 18, TypeScript, Vite, Tailwind e Three.js no site. Express 5, Prisma, Post
 - `server/`: a API. Contas pelo Discord, mesas, convites, uploads e tempo real.
 - `deploy/`: arquivos Docker usados para publicar.
 
-## Rodar localmente
+## Para desenvolvedores
+
+Rodar o projeto no seu computador serve para mexer no código e testar mudanças antes de enviar uma sugestão.
+Para jogar com o seu grupo, use o site.
 
 Você precisa de Node.js 20+ e Docker (ou um Postgres 17 seu).
 
@@ -54,11 +60,15 @@ Você precisa de Node.js 20+ e Docker (ou um Postgres 17 seu).
    npm run dev
    ```
 
-Com `DEV_LOGIN=true`, a tela de login mostra "Conta de teste", que dispensa o Discord. Só funciona fora de produção.
+Com `DEV_LOGIN=true`, a tela de login mostra "Conta de teste", que dispensa o Discord no ambiente de desenvolvimento.
+Para simular vários jogadores, entre com contas de teste diferentes em navegadores diferentes.
 
 `npm run tunnel` é opcional: abre um túnel SSH quando o banco fica em um servidor remoto (`TUNNEL_HOST`).
 
-### Login com Discord (opcional)
+### Testar o login com Discord
+
+No site publicado, o login com Discord é obrigatório. No seu computador, a conta de teste o substitui; só siga
+estes passos se for mexer no próprio login:
 
 1. Em https://discord.com/developers/applications crie um aplicativo.
 2. Em **OAuth2**, adicione o redirect `http://localhost:3000/api/auth/discord/callback`.
